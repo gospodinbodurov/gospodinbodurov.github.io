@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Уроци - Господин Бодуров</title>
+    <style>
+	body {
+	    line-height: 1.4;
+	    font-size: 18px;
+	    padding: 0 10px;
+	    margin: 50px auto;
+	    max-width: 650px;
+	}
+	label { display: block; margin-top: 14px; }
+	input[type="text"], input[type="email"], input[type="tel"], textarea {
+	    width: 100%;
+	    box-sizing: border-box;
+	    font: inherit;
+	    padding: 6px;
+	}
+	textarea { min-height: 180px; resize: vertical; }
+	button { font: inherit; margin-top: 16px; padding: 6px 18px; cursor: pointer; }
+	.hidden { display: none; }
+	.lang { float: right; font-size: 16px; }
+	.lang a { cursor: pointer; }
+	.lang a.active { font-weight: bold; text-decoration: none; color: inherit; cursor: default; }
+	#status { margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="lang">
+            <a href="?lang=bg" data-lang="bg">BG</a> | <a href="?lang=en" data-lang="en">EN</a>
+        </div>
+        <h2 data-i18n="title">Уроци</h2>
+
+        <form id="contact-form" action="https://api.web3forms.com/submit" method="POST">
+            <input type="hidden" name="access_key" value="c8b60d3c-37de-445d-95ea-702a73cdf59d">
+            <input type="hidden" name="subject" value="New lessons request from bodurov.net">
+            <input type="hidden" name="from_name" value="bodurov.net">
+            <input type="hidden" name="language" value="bg">
+            <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off">
+
+            <label for="name" data-i18n="name">Име</label>
+            <input type="text" id="name" name="name" required maxlength="200" autocomplete="name">
+
+            <label for="email" data-i18n="email">Имейл</label>
+            <input type="email" id="email" name="email" required maxlength="200" autocomplete="email">
+
+            <label for="phone" data-i18n="phone">Телефон</label>
+            <input type="tel" id="phone" name="phone" required maxlength="40" autocomplete="tel" pattern="[0-9+()\-\s]{6,40}">
+
+            <button type="submit" data-i18n="send">Изпрати</button>
+        </form>
+        <p id="status" role="status"></p>
+
+        <p><a href="https://bodurov.net" data-i18n="home">Към началната страница</a></p>
+    </div>
+
+    <script>
+    (function () {
+        var T = {
+            bg: {
+                doctitle: 'Уроци - Господин Бодуров',
+                title: 'Уроци',
+                name: 'Име', email: 'Имейл', phone: 'Телефон',
+                send: 'Изпрати', home: 'Към началната страница',
+                sending: 'Изпращане…',
+                ok: 'Благодаря! Заявката ви е изпратена.',
+                fail: 'Заявката не можа да бъде изпратена. Моля, опитайте отново по-късно.',
+                offline: 'Заявката не можа да бъде изпратена. Проверете връзката си и опитайте отново.'
+            },
+            en: {
+                doctitle: 'Lessons - Gospodin Bodurov',
+                title: 'Lessons',
+                name: 'Name', email: 'Email', phone: 'Phone',
+                send: 'Send', home: 'Back to home',
+                sending: 'Sending…',
+                ok: 'Thank you! Your request has been sent.',
+                fail: 'Sorry, the request could not be sent. Please try again later.',
+                offline: 'Sorry, the request could not be sent. Please check your connection and try again.'
+            }
+        };
+        var form = document.getElementById('contact-form');
+        var status = document.getElementById('status');
+        var lang = 'bg';
+
+        function setLang(l) {
+            lang = T[l] ? l : 'bg';
+            var t = T[lang];
+            document.documentElement.lang = lang;
+            document.title = t.doctitle;
+            var els = document.querySelectorAll('[data-i18n]');
+            for (var i = 0; i < els.length; i++) els[i].textContent = t[els[i].getAttribute('data-i18n')];
+            var links = document.querySelectorAll('.lang a');
+            for (var j = 0; j < links.length; j++)
+                links[j].className = links[j].getAttribute('data-lang') === lang ? 'active' : '';
+            form.elements.language.value = lang;
+            status.textContent = '';
+        }
+
+        var m = /[?&]lang=(bg|en)\b/i.exec(location.search);
+        setLang(m ? m[1].toLowerCase() : 'bg');
+
+        if (!window.fetch || !window.FormData) return; // plain POST fallback
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var button = form.querySelector('button');
+            button.disabled = true;
+            status.textContent = T[lang].sending;
+            fetch(form.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: new FormData(form)
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.success) {
+                    form.reset();
+                    form.elements.language.value = lang;
+                    form.classList.add('hidden');
+                    status.textContent = T[lang].ok;
+                } else {
+                    status.textContent = T[lang].fail;
+                }
+            })
+            .catch(function () { status.textContent = T[lang].offline; })
+            .then(function () { button.disabled = false; });
+        });
+    })();
+    </script>
+</body>
+</html>
