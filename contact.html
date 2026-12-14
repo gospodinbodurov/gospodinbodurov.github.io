@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact - Gospodin Bodurov</title>
+    <style>
+	body {
+	    line-height: 1.4;
+	    font-size: 18px;
+	    padding: 0 10px;
+	    margin: 50px auto;
+	    max-width: 650px;
+	}
+	label { display: block; margin-top: 14px; }
+	input[type="text"], input[type="email"], input[type="tel"], textarea {
+	    width: 100%;
+	    box-sizing: border-box;
+	    font: inherit;
+	    padding: 6px;
+	}
+	textarea { min-height: 180px; resize: vertical; }
+	button { font: inherit; margin-top: 16px; padding: 6px 18px; cursor: pointer; }
+	.hidden { display: none; }
+	.lang { float: right; font-size: 16px; }
+	.lang a { cursor: pointer; }
+	.lang a.active { font-weight: bold; text-decoration: none; color: inherit; cursor: default; }
+	#status { margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="lang">
+            <a href="?lang=bg" data-lang="bg">BG</a> | <a href="?lang=en" data-lang="en">EN</a>
+        </div>
+        <h2 data-i18n="title">Contact</h2>
+        <p data-i18n="intro">Comments, suggestions, or requests are welcome. Fill in the form below and I'll get back to you by email or phone.</p>
+
+        <form id="contact-form" action="https://api.web3forms.com/submit" method="POST">
+            <input type="hidden" name="access_key" value="c8b60d3c-37de-445d-95ea-702a73cdf59d">
+            <input type="hidden" name="subject" value="New message from bodurov.net">
+            <input type="hidden" name="from_name" value="bodurov.net">
+            <input type="hidden" name="language" value="en">
+            <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off">
+
+            <label for="name" data-i18n="name">Name</label>
+            <input type="text" id="name" name="name" required maxlength="200" autocomplete="name">
+
+            <label for="email" data-i18n="email">Email</label>
+            <input type="email" id="email" name="email" required maxlength="200" autocomplete="email">
+
+            <label for="phone" data-i18n="phone">Phone</label>
+            <input type="tel" id="phone" name="phone" required maxlength="40" autocomplete="tel" pattern="[0-9+()\-\s]{6,40}">
+
+            <label for="message" data-i18n="message">Message</label>
+            <textarea id="message" name="message" required maxlength="5000"></textarea>
+
+            <button type="submit" data-i18n="send">Send</button>
+        </form>
+        <p id="status" role="status"></p>
+
+        <p><a href="https://bodurov.net" data-i18n="home">Back to home</a></p>
+    </div>
+
+    <script>
+    (function () {
+        var T = {
+            bg: {
+                doctitle: 'Контакт - Господин Бодуров',
+                title: 'Контакт',
+                intro: 'Коментари, предложения и запитвания са добре дошли. Попълнете формата и ще ви отговоря по имейл или телефон.',
+                name: 'Име', email: 'Имейл', phone: 'Телефон',
+                message: 'Съобщение', send: 'Изпрати', home: 'Към началната страница',
+                sending: 'Изпращане…',
+                ok: 'Благодаря! Съобщението ви е изпратено.',
+                fail: 'Съобщението не можа да бъде изпратено. Моля, опитайте отново по-късно.',
+                offline: 'Съобщението не можа да бъде изпратено. Проверете връзката си и опитайте отново.'
+            },
+            en: {
+                doctitle: 'Contact - Gospodin Bodurov',
+                title: 'Contact',
+                intro: 'Comments, suggestions, or requests are welcome. Fill in the form below and I\'ll get back to you by email or phone.',
+                name: 'Name', email: 'Email', phone: 'Phone',
+                message: 'Message', send: 'Send', home: 'Back to home',
+                sending: 'Sending…',
+                ok: 'Thank you! Your message has been sent.',
+                fail: 'Sorry, the message could not be sent. Please try again later.',
+                offline: 'Sorry, the message could not be sent. Please check your connection and try again.'
+            }
+        };
+        var form = document.getElementById('contact-form');
+        var status = document.getElementById('status');
+        var lang = 'en';
+
+        function setLang(l) {
+            lang = T[l] ? l : 'en';
+            var t = T[lang];
+            document.documentElement.lang = lang;
+            document.title = t.doctitle;
+            var els = document.querySelectorAll('[data-i18n]');
+            for (var i = 0; i < els.length; i++) els[i].textContent = t[els[i].getAttribute('data-i18n')];
+            var links = document.querySelectorAll('.lang a');
+            for (var j = 0; j < links.length; j++)
+                links[j].className = links[j].getAttribute('data-lang') === lang ? 'active' : '';
+            form.elements.language.value = lang;
+            status.textContent = '';
+        }
+
+        var m = /[?&]lang=(bg|en)\b/i.exec(location.search);
+        setLang(m ? m[1].toLowerCase() : 'en');
+
+        if (!window.fetch || !window.FormData) return; // plain POST fallback
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var button = form.querySelector('button');
+            button.disabled = true;
+            status.textContent = T[lang].sending;
+            fetch(form.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: new FormData(form)
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.success) {
+                    form.reset();
+                    form.elements.language.value = lang;
+                    form.classList.add('hidden');
+                    status.textContent = T[lang].ok;
+                } else {
+                    status.textContent = T[lang].fail;
+                }
+            })
+            .catch(function () { status.textContent = T[lang].offline; })
+            .then(function () { button.disabled = false; });
+        });
+    })();
+    </script>
+</body>
+</html>
